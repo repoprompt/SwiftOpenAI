@@ -31,6 +31,8 @@ public struct CreateImageVariationParameters: Encodable {
     let imageData = image.pngData()
     #elseif canImport(AppKit)
     let imageData = image.tiffRepresentation
+    #else
+    let imageData: Data? = image
     #endif
 
     if imageData == nil {

@@ -40,6 +40,9 @@ public struct CreateImageEditParameters: Encodable {
     #elseif canImport(AppKit)
     let imageData = image.tiffRepresentation
     let maskData = mask?.tiffRepresentation
+    #else
+    let imageData: Data? = image
+    let maskData: Data? = mask
     #endif
 
     if imageData == nil {
@@ -86,6 +89,8 @@ public struct CreateImageEditParameters: Encodable {
       if let data = image.tiffRepresentation {
         imageDataArray.append(data)
       }
+      #else
+      imageDataArray.append(image)
       #endif
     }
 
@@ -97,6 +102,8 @@ public struct CreateImageEditParameters: Encodable {
     let maskData = mask?.pngData()
     #elseif canImport(AppKit)
     let maskData = mask?.tiffRepresentation
+    #else
+    let maskData: Data? = mask
     #endif
 
     image = imageDataArray
