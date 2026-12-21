@@ -12,6 +12,9 @@ public typealias PlatformImage = UIImage
 #elseif canImport(AppKit)
 import AppKit
 public typealias PlatformImage = NSImage
+#else
+/// On platforms without UIKit/AppKit (Linux, Windows), images are raw data.
+public typealias PlatformImage = Data
 #endif
 
 // MARK: - ImageEditParameters
@@ -34,6 +37,9 @@ public struct ImageEditParameters: Encodable {
     #elseif canImport(AppKit)
     let imageData = image.tiffRepresentation
     let maskData = mask?.tiffRepresentation
+    #else
+    let imageData: Data? = image
+    let maskData: Data? = mask
     #endif
 
     if imageData == nil {

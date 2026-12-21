@@ -143,6 +143,12 @@ public enum ResponseStreamEvent: Decodable {
   /// Emitted when an error occurs
   case error(ErrorEvent)
 
+  /// Emitted as a server heartbeat to keep the connection alive (no payload)
+  case keepalive
+
+  /// Unknown event type - allows forward compatibility with new API events
+  case unknown(type: String)
+
   public init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     let type = try container.decode(String.self, forKey: .type)
@@ -236,11 +242,14 @@ public enum ResponseStreamEvent: Decodable {
       self = try .reasoningSummaryDone(ReasoningSummaryDoneEvent(from: decoder))
     case "error":
       self = try .error(ErrorEvent(from: decoder))
+    case "keepalive":
+      self = .keepalive
     default:
-      throw DecodingError.dataCorruptedError(
-        forKey: .type,
-        in: container,
-        debugDescription: "Unknown event type: \(type)")
+      // Forward compatibility: capture unknown events instead of failing
+      #if DEBUG
+      print("[SwiftOpenAI] Unknown ResponseStreamEvent type: \(type)")
+      #endif
+      self = .unknown(type: type)
     }
   }
 
@@ -1081,23 +1090,38 @@ public struct ReasoningSummaryDoneEvent: Decodable {
   }
 }
 
-// MARK: - ErrorEvent
-
+// MARK: - ErrorEvent                              ⬅️ modified
 /// Emitted when an error occurs
 public struct ErrorEvent: Decodable {
-  public let type: String
-  public let code: String?
-  public let message: String
-  public let param: String?
-  public let sequenceNumber: Int?
-
-  enum CodingKeys: String, CodingKey {
-    case type
-    case code
-    case message
-    case param
-    case sequenceNumber = "sequence_number"
-  }
+	
+	/// The SSE event type – always `"error"`
+	public let type: String
+	
+	/// Optional error code returned by the API
+	public let code: String?
+	
+	/// Optional error message returned by the API
+	/// 👉 Was `let message: String` (non-optional) – caused decoding
+	///    to fail when the field is absent.
+	public let message: String?
+	
+	/// Optional parameter that triggered the error
+	public let param: String?
+	
+	/// Sequence number of the event (may be missing)
+	public let sequenceNumber: Int?
+	
+	enum CodingKeys: String, CodingKey {
+		case type, code, message, param
+		case sequenceNumber = "sequence_number"
+	}
+	
+	/// Convenience text that can be bubbled up to the UI/logs
+	public var prettyDescription: String {
+		if let message { return message }
+		if let code { return "OpenAI error (\(code))" }
+		return "OpenAI error (no additional details)"
+	}
 }
 
 // MARK: - StreamOutputItem
