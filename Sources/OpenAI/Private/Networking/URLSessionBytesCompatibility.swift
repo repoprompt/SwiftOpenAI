@@ -1,14 +1,14 @@
-#if os(Linux)
+#if os(Linux) || os(Windows)
     import Foundation
     #if canImport(FoundationNetworking)
         import FoundationNetworking
     #endif
 
     // `URLSession.bytes(for:delegate:)` (URLSession.AsyncBytes) is not
-    // implemented by FoundationNetworking on Linux. This compatibility
+    // implemented by FoundationNetworking on Linux/Windows. This compatibility
     // sequence buffers the response body via `data(for:)` and then replays
     // it as an AsyncStream<UInt8>, preserving the `.lines` and `.reduce`
-    // call-site semantics. Streaming latency is degraded on Linux (events
+    // call-site semantics. Streaming latency is degraded there (events
     // arrive after the full response), but correctness is preserved.
     extension URLSession {
         func bytes(
